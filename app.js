@@ -13,7 +13,7 @@ function emptyPlot(id,message){plot(id,[],{xaxis:{visible:false},yaxis:{visible:
 function metricRows(){const body=$('history-table').querySelector('tbody');body.replaceChildren();for(const r of snapshot.history){const tr=document.createElement('tr');for(const text of [r.epoch===0?'0 · inicial':r.epoch,fmt(r.loss),fmt(r.L_Z),fmt(r.L_T),fmt(r.WRMS_Z),fmt(r.WRMS_T),duration(r.seconds)]){const td=document.createElement('td');td.textContent=text;tr.append(td)}body.append(tr)}}
 function renderStatus(){const s=snapshot;const states={running:'En ejecución',completed:'Ejecución terminada',failed:'Ejecución detenida por error',interrupted:'Proceso no disponible',stopped:'Ejecución detenida',pending:'Preparando'};const phase={physical_forward_adjoint:'Forward y adjunto MT',network_vjp:'Gradiente y actualización de la red'};
 $('state').textContent=states[s.state]||s.state;$('state').classList.toggle('failed',['failed','interrupted'].includes(s.state));$('phase').textContent=phase[s.phase]||'Último estado registrado';
-const date=new Date(s.published_at);$('updated').textContent=`Actualización: ${new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Bogota'}).format(date)} · Bogotá`;
+const date=new Date(s.published_at);$('updated').textContent=`Última publicación: ${new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Bogota'}).format(date)} · Bogotá`;
 const age=(Date.now()-date.getTime())/60000;
 $('notice').textContent=age>15?`La última instantánea tiene ${fmt(age,0)} minutos. Puede haber una interrupción en el publicador; esto no confirma que el cálculo haya terminado.`:s.error?s.error:s.state==='completed'?'El presupuesto de esta ejecución terminó. Esto no equivale por sí solo a convergencia física.':'Resultados preliminares de ajuste observado. La reconstrucción puede cambiar durante el entrenamiento.';
 $('evaluations').textContent=`${s.history.length} / ${s.planned_evaluations}`;$('epoch-label').textContent=`${s.state==='running'?'Evaluando época':'Última época'} ${s.current_epoch} · 0 = inicial`;
@@ -32,6 +32,52 @@ const sections=[['model-x',`x = ${fmt(x[ix],2)} km`,y,z,z.map((_,k)=>y.map((_,j)
 for(const [id,title,xx,yy,zz,xlabel,ylabel,depth]of sections){const traces=[heat(xx,yy,zz)];if(!depth)traces.push({type:'scatter',mode:'markers',x:volume.station_east_km,y:volume.station_north_km,marker:{size:3,color:'#111'},name:'Estaciones',showlegend:false,hoverinfo:'skip'});plot(id,traces,{title:{text:title,font:{size:15}},margin:{t:45,r:60,b:55,l:65},xaxis:axes({title:xlabel}),yaxis:axes({title:ylabel,...depth?{autorange:'reversed'}:{}})});}
 $('model-reference').textContent=`Profundidad relativa a la cota mediana de los receptores (${fmt(volume.reference_elevation_m,0)} m s. n. m.). Escala de color logarítmica automática e independiente para cada corte, sin límites fijos. Celdas originales en el área de las estaciones + 3 km; no se muestra el relleno lateral completo. Blanco = aire.`;}
 function renderFits(){if(!fits)return;const selected=$('station').value;const station=fits.stations.find(s=>s.name===selected)||fits.stations[0];$('fits-empty').hidden=true;const container=$('fit-charts');container.replaceChildren();for(let j=0;j<12;j++){if(group==='Z'&&j>=8||group==='T'&&j<8)continue;const div=document.createElement('div');div.className='fit-plot';div.id=`fit-${j}`;container.append(div);const traces=[{x:fits.periods,y:station.observed[j],error_y:{type:'data',array:station.errors[j],visible:true,color:colors.observed,thickness:1,width:3},name:'Observado',mode:'markers',type:'scatter',marker:{color:colors.observed,size:6}},{x:fits.periods,y:station.predicted[j],name:'Forward del modelo',mode:'lines+markers',type:'scatter',line:{color:colors.Z,width:2},marker:{size:4}}];plot(div.id,traces,{title:{text:`${fits.components[j]} · ${station.wrms[j]===null?'sin datos observados':'WRMS '+fmt(station.wrms[j],2)}`,font:{size:15}},margin:{t:50,r:20,b:60,l:75},xaxis:axes({type:'log',title:'Período (s)'}),yaxis:axes({title:fits.units[j],exponentformat:'e'}),showlegend:j===0,legend:{orientation:'h',y:1.1,font:{size:11}}})} }
-async function fetchData(name){const response=await fetch(`${DATA}${name}?t=${Date.now()}`,{cache:'no-store'});if(!response.ok)throw Error(`HTTP ${response.status}`);return response.json()}
-async function refresh(){if(busy)return;busy=true;$('refresh').disabled=true;try{const next=await fetchData('status.json');const changed=!snapshot||snapshot.revision!==next.revision;snapshot=next;if(changed||!$('updated').textContent)renderStatus();else renderStatus();if(next.model_available&&loadedEpoch!==next.model_epoch){const [f,v]=await Promise.all([fetchData('fits.json'),fetchData('model.json')]);if(f.epoch!==v.epoch||f.epoch!==next.model_epoch)throw Error('Instantánea en actualización');fits=f;volume=v;loadedEpoch=f.epoch;const prev=$('station').value;$('station').replaceChildren();for(const station of fits.stations){const opt=document.createElement('option');opt.value=station.name;opt.textContent=station.name;$('station').append(opt)}$('station').disabled=false;$('station').value=fits.stations.some(s=>s.name===prev)?prev:fits.stations.find(s=>s.name==='MC0042')?.name||fits.stations[0].name;for(const [id,values]of [['x',v.x_north_km],['y',v.y_east_km],['z',v.depth_km]]){const input=$(`slice-${id}`);input.max=values.length-1;input.value=id==='z'?values.reduce((b,val,i)=>Math.abs(val-2)<Math.abs(values[b]-2)?i:b,0):Math.floor(values.length/2)}renderModel();renderFits()}}catch(error){$('notice').textContent=snapshot?'No se pudo descargar una instantánea nueva. Se conservan los últimos resultados visibles.':'Esperando los datos públicos. Si el despliegue acaba de comenzar, pueden tardar unos minutos en estar disponibles.';console.error(error)}finally{busy=false;$('refresh').disabled=false}}
-$('refresh').addEventListener('click',refresh);$('station').addEventListener('change',renderFits);$('field').addEventListener('change',renderModel);for(const id of ['x','y','z'])$(`slice-${id}`).addEventListener('input',renderModel);for(const b of document.querySelectorAll('[data-group]'))b.addEventListener('click',()=>{group=b.dataset.group;document.querySelectorAll('[data-group]').forEach(e=>e.classList.toggle('active',e===b));renderFits()});refresh();setInterval(refresh,60000);
+function checkTime(){return new Intl.DateTimeFormat('es-CO',{timeStyle:'medium',timeZone:'America/Bogota'}).format(new Date());}
+function activeComputation(s){
+  if(s.state!=='running')return '';
+  if(s.phase==='network_vjp')return 'El servidor está calculando el gradiente y actualizando la red.';
+  const next=s.periods_s?.[s.frequency_completed];
+  return next!==undefined?`El servidor sigue calculando la frecuencia ${s.frequency_completed+1} de ${s.frequency_total} (período ${fmt(next,3)} s).`:'El cálculo continúa en el servidor.';
+}
+async function fetchData(name){
+  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000);
+  try{
+    const response=await fetch(`${DATA}${name}?t=${Date.now()}`,{cache:'no-store',signal:controller.signal});
+    if(!response.ok)throw Error(`HTTP ${response.status}`);
+    return await response.json();
+  }finally{clearTimeout(timer)}
+}
+async function refresh(manual=false){
+  if(busy){if(manual)$('refresh-feedback').textContent='Ya hay una consulta en curso. Esperando la respuesta.';return}
+  busy=true;const button=$('refresh');button.disabled=true;button.textContent='Consultando…';
+  $('refresh-feedback').textContent='Consultando la última instantánea publicada…';
+  try{
+    const previousRevision=snapshot?.revision;
+    const next=await fetchData('status.json');const changed=previousRevision!==next.revision;
+    snapshot=next;renderStatus();
+    if(next.model_available&&(manual||loadedEpoch!==next.model_epoch)){
+      const [f,v]=await Promise.all([fetchData('fits.json'),fetchData('model.json')]);
+      if(f.epoch!==v.epoch||f.epoch!==next.model_epoch)throw Error('Instantánea en actualización');
+      const epochChanged=loadedEpoch!==f.epoch;
+      const previousStation=$('station').value;
+      fits=f;volume=v;loadedEpoch=f.epoch;
+      $('station').replaceChildren();
+      for(const station of fits.stations){const option=document.createElement('option');option.value=station.name;option.textContent=station.name;$('station').append(option)}
+      $('station').disabled=false;
+      $('station').value=fits.stations.some(s=>s.name===previousStation)?previousStation:fits.stations.find(s=>s.name==='MC0042')?.name||fits.stations[0].name;
+      for(const [id,values]of [['x',v.x_north_km],['y',v.y_east_km],['z',v.depth_km]]){
+        const input=$(`slice-${id}`);input.max=values.length-1;
+        if(epochChanged)input.value=id==='z'?values.reduce((best,val,i)=>Math.abs(val-2)<Math.abs(values[best]-2)?i:best,0):Math.floor(values.length/2);
+      }
+      renderModel();renderFits();
+    }
+    const outcome=changed?'Instantánea actualizada.':'No hay resultados nuevos publicados.';
+    $('refresh-feedback').textContent=`Comprobado a las ${checkTime()} · ${outcome} ${activeComputation(next)}`;
+  }catch(error){
+    $('refresh-feedback').textContent=`Consulta fallida a las ${checkTime()}. Puede volver a intentarlo.`;
+    $('notice').textContent=snapshot?'No se pudo descargar una instantánea nueva. Se conservan los últimos resultados visibles.':'No se pudo consultar el estado público. Puede volver a intentarlo con Actualizar ahora.';
+    console.error(error);
+  }finally{busy=false;button.disabled=false;button.textContent='Actualizar ahora'}
+}
+$('refresh').addEventListener('click',()=>refresh(true));
+$('station').addEventListener('change',renderFits);$('field').addEventListener('change',renderModel);for(const id of ['x','y','z'])$(`slice-${id}`).addEventListener('input',renderModel);for(const b of document.querySelectorAll('[data-group]'))b.addEventListener('click',()=>{group=b.dataset.group;document.querySelectorAll('[data-group]').forEach(e=>e.classList.toggle('active',e===b));renderFits()});refresh(false);setInterval(()=>refresh(false),60000);
