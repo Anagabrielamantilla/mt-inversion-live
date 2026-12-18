@@ -16,7 +16,7 @@ function renderStatus(){const s=snapshot;const states={running:'En ejecución',c
 $('state').textContent=states[s.state]||s.state;$('state').classList.toggle('failed',['failed','interrupted'].includes(s.state));$('phase').textContent=phase[s.phase]||'Último estado registrado';
 const date=new Date(s.published_at);$('updated').textContent=`Última publicación: ${new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Bogota'}).format(date)} · Bogotá`;
 const age=(Date.now()-date.getTime())/60000;
-$('notice').textContent=age>15?`La última instantánea tiene ${fmt(age,0)} minutos. Puede haber una interrupción en el publicador; esto no confirma que el cálculo haya terminado.`:s.error?s.error:s.state==='completed'?'El presupuesto de esta ejecución terminó. Esto no equivale por sí solo a convergencia física.':'Resultados preliminares de ajuste observado. La reconstrucción puede cambiar durante el entrenamiento.';
+$('notice').textContent=age>15&&s.state==='running'?`La última instantánea tiene ${fmt(age,0)} minutos. Puede haber una interrupción en el publicador; esto no confirma que el cálculo haya terminado.`:s.error?s.error:s.state==='completed'?'El presupuesto de esta ejecución terminó. Esto no equivale por sí solo a convergencia física.':'Resultados preliminares de ajuste observado. La reconstrucción puede cambiar durante el entrenamiento.';
 $('evaluations').textContent=`${s.history.length} / ${s.planned_evaluations}`;$('epoch-label').textContent=`${s.state==='running'?'Evaluando época':'Última época'} ${s.current_epoch} · 0 = inicial`;
 $('epoch-time').textContent=duration(s.epoch_seconds_mean??s.epoch_seconds_estimate);$('epoch-time-note').textContent=s.epoch_seconds_mean!==null?`Media medida · última ${duration(s.epoch_seconds_last)}`:'Estimación provisional · época aún incompleta';
 $('wrms-z').textContent=fmt(s.best_metrics?.WRMS_Z);$('wrms-t').textContent=fmt(s.best_metrics?.WRMS_T);$('run-size').textContent=`${fmt(s.mesh_cells,0)} celdas · ${s.station_count} estaciones`;
@@ -103,9 +103,9 @@ function renderRecipe(item){
  $('evaluation-download').href=DATA+'evaluation.md';
  for(const card of $('experiment-cards').children)card.classList.toggle('active',card.dataset.experiment===item.id);
 }
-async function chooseExperiment(id){
- if(busy)return;const item=experimentRegistry.experiments.find(x=>x.id===id);if(!item)return;
- selectedExperiment=id;experimentPrefix=item.path;$('experiment-recipe').open=true;$('download-status').href=DATA+item.path+'status.json';snapshot=null;fits=null;volume=null;loadedEpoch=null;
+async function chooseExperiment(id,openRecipe=true){
+ if(busy){$('selected-experiment').textContent='Esperando que termine la consulta actual para cambiar de experimento.';return}const item=experimentRegistry.experiments.find(x=>x.id===id);if(!item)return;
+ selectedExperiment=id;experimentPrefix=item.path;$('experiment-recipe').open=openRecipe;$('download-status').href=DATA+item.path+'status.json';snapshot=null;fits=null;volume=null;loadedEpoch=null;
  $('model-content').hidden=true;$('model-empty').hidden=false;$('fits-empty').hidden=false;$('fit-charts').replaceChildren();$('station').disabled=true;
  $('comparison-panel').replaceChildren();renderRecipe(item);history.replaceState(null,'','#'+id);await refresh(true);
 }
@@ -113,6 +113,6 @@ async function initializeExperiments(){
  $('show-excluded').addEventListener('change',renderFits);
  try{const response=await fetch(DATA+'experiments.json?t='+Date.now(),{cache:'no-store'});if(!response.ok)throw Error('Experiments HTTP '+response.status);experimentRegistry=await response.json();
  for(const item of experimentRegistry.experiments){const button=document.createElement('button');button.className='experiment-card';button.dataset.experiment=item.id;const title=document.createElement('strong');title.textContent=item.name;const text=document.createElement('span');text.textContent=item.short;button.append(title,text);button.addEventListener('click',()=>chooseExperiment(item.id));$('experiment-cards').append(button)}
- const initial=experimentRegistry.experiments.some(x=>x.id===location.hash.slice(1))?location.hash.slice(1):experimentRegistry.default;await chooseExperiment(initial);
+ const initial=experimentRegistry.experiments.some(x=>x.id===location.hash.slice(1))?location.hash.slice(1):experimentRegistry.default;await chooseExperiment(initial,false);
  }catch(error){console.error(error);$('selected-experiment').textContent='No se pudo cargar el historial; mostrando la corrida principal.';await refresh(false)}
 }
