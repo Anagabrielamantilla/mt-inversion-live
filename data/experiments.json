@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "default": "exp2",
+  "experiments": [
+    {
+      "id": "exp1",
+      "name": "Exp1",
+      "path": "experiments/exp1/",
+      "short": "Original \u00b7 terminada \u00b7 20 evaluaciones \u00b7 WRMS Z 3,65 / T 3,37",
+      "description": "Corrida original sin filtro, iniciada en 100 \u03a9\u00b7m. Snapshot inmutable de sus 20 modelos evaluados.",
+      "configuration": {
+        "operator_root": "operator/ (paquete privado)",
+        "mesh": "malla_CerroMachin_Nasser_v2_operador.npz",
+        "data": "data_file.dat",
+        "checkpoint": "best.pt",
+        "output": "cerro_machin_conditioned_gpu_20261216",
+        "epochs": 20,
+        "frequency_count": 10,
+        "chunk_size": 2048,
+        "learning_rate": 0.001,
+        "width": 64,
+        "device": "cuda",
+        "solver": "modem",
+        "seed": 2026,
+        "toy": false,
+        "resume": false,
+        "parameter_count": 54209,
+        "active_cells": 1172875,
+        "mesh_shape": [
+          110,
+          110,
+          121
+        ],
+        "periods_s": [
+          0.0001,
+          0.000630957344480193,
+          0.003981071705534973,
+          0.025118864315095794,
+          0.15848931924611134,
+          0.6309573444801932,
+          3.9810717055349722,
+          25.118864315095795,
+          158.48931924611142,
+          1000.0
+        ],
+        "data_counts_real": {
+          "Z": 3280,
+          "T": 1440
+        },
+        "loss": "LZ+LT; each mean normalized squared real residual; no extra regularizer",
+        "gradient_clip": 10,
+        "rho_bounds_ohm_m": [
+          1,
+          10000
+        ],
+        "initial_rho_ohm_m": 100,
+        "source_commit": "fc73b15d05d304eb93895aae47cd216b99954261",
+        "original_launcher_unchanged": true
+      },
+      "hashes": {
+        "malla_CerroMachin_Nasser_v2_operador.npz": "b02ad6a81ec166c06d0804a30f9264cf68f2799552eecc4fa162039c7a90d012",
+        "data_file.dat": "21ea5c533910025e06e7867dfdbcc84b967d59bc80b35a2fcad91eb769a3e59d",
+        "best.pt": "a3d30e59a627b6a3d241ef9a9e25b24dbfa07e9bd490ae771048a580de6a756f",
+        "operador_torch.py": "d78451c8dabd0d97d086af5835445c0f6b417414ff2d117f2406cee7109b4339",
+        "fuentes_rapidas.py": "55f8af4a413f05db581633e1bb8f6b90b3557000581501022c380eebc3b0dfb6",
+        "run_conditioned_inversion.py": "5a3cc270a13b7e9f6a597963562a798cb799da9ea6b8cecba9a9032e9f703275",
+        "conditioned.py": "b9af8f1174b41b446abec51600e2aad17510a493a4a376135b5f9d2ca27e58c5"
+      },
+      "environment": "{\n  \"python\": \"3.11.16 (main, Sep  2 2026, 23:39:52) [GCC 15.3.0]\",\n  \"platform\": \"Linux-7.0.0-44-generic-x86_64-with-glibc2.39\",\n  \"packages\": {\n    \"torch\": \"2.14.0\",\n    \"cupy-cuda13x\": \"14.2.0\",\n    \"numpy\": \"2.4.6\",\n    \"scipy\": \"1.17.1\",\n    \"discretize\": \"0.11.1\",\n    \"pymatsolver\": \"0.4.0\",\n    \"matplotlib\": \"3.11.2\",\n    \"numba\": \"0.67.0\"\n  }\n}\nGPU: NVIDIA RTX 5090, driver 580.178.04. CUDA 13.0; Linux x86_64. Puede haber variaci\u00f3n num\u00e9rica entre sistemas. GPU compartida; tiempos de pared, no benchmarks exclusivos.",
+      "recipe": "1. Acceder al paquete completo de la release privada mt-exp1-exp2-20261217.\n2. Extraer mt-experiments-reproduction.tar.gz.\n3. Desde su ra\u00edz: python project/reproducibility/verify_bundle.py\n4. Preparar el entorno indicado en project/reproducibility/README.md.\n5. Con el entorno activo: bash project/reproducibility/reproduce.sh exp1\n6. Comparar history.json, manifest.json, best_responses.npz y best_model.npz con reference_exp1/ (para Exp1).\n\nEl paquete incluye scripts, operador exacto, malla, DAT original/filtrado, ledger QC, MLP congeladas, checkpoints de Exp1 y comandos. No contiene el entorno instalado; requiere instalar dependencias y contar con CUDA. best.pt est\u00e1 evaluado; latest.pt es posterior al \u00faltimo paso. \u00c9poca 0 es el modelo inicial. No se garantiza reproducibilidad bit a bit.",
+      "metadata_path": "experiments/exp1/reproduction.json",
+      "bundle_url": "https://github.com/Anagabrielamantilla/MT_Physics_Guided_Inversion/releases/tag/mt-exp1-exp2-20261217",
+      "source_url": "https://github.com/Anagabrielamantilla/MT_Physics_Guided_Inversion/tree/fc73b15d05d304eb93895aae47cd216b99954261/reproducibility"
+    },
+    {
+      "id": "exp2",
+      "name": "Exp2",
+      "path": "",
+      "short": "Control de calidad \u00b7 GPU \u00b7 presupuesto de 60 evaluaciones",
+      "description": "Misma red, semilla, modelo inicial y frecuencias; filtro previo por error asignado, tokens enmascarados y presupuesto ampliado. Entrenamiento desde cero.",
+      "configuration": {
+        "operator_root": "operator/ (paquete privado)",
+        "mesh": "malla_CerroMachin_Nasser_v2_operador.npz",
+        "data": "data_file.dat",
+        "reference_data": "data_file.dat",
+        "checkpoint": "best.pt",
+        "output": "cerro_machin_exp2_quality_20261217",
+        "epochs": 60,
+        "frequency_count": 10,
+        "chunk_size": 2048,
+        "learning_rate": 0.001,
+        "width": 64,
+        "device": "cuda",
+        "solver": "modem",
+        "seed": 2026,
+        "toy": false,
+        "resume": false,
+        "parameter_count": 54209,
+        "active_cells": 1172875,
+        "mesh_shape": [
+          110,
+          110,
+          121
+        ],
+        "periods_s": [
+          0.0001,
+          0.000630957344480193,
+          0.003981071705534973,
+          0.025118864315095794,
+          0.15848931924611134,
+          0.6309573444801932,
+          3.9810717055349722,
+          25.118864315095795,
+          158.48931924611142,
+          1000.0
+        ],
+        "data_counts_real": {
+          "Z": 3228,
+          "T": 1440
+        },
+        "loss": "LZ+LT; each mean normalized squared real residual; no extra regularizer",
+        "gradient_clip": 10,
+        "rho_bounds_ohm_m": [
+          1,
+          10000
+        ],
+        "initial_rho_ohm_m": 100,
+        "source_commit": "fc73b15d05d304eb93895aae47cd216b99954261",
+        "original_launcher_unchanged": true,
+        "quality_control": {
+          "schema": 1,
+          "z_max_error_over_reference": 0.25,
+          "t_max_absolute_error": 0.1,
+          "rule": "exclude a whole complex component when assigned error exceeds threshold; no residual-based selection",
+          "reference": "sqrt(abs(Zxy)*abs(Zyx)); one available off-diagonal if necessary, else same-period median",
+          "source_sha256": "21ea5c533910025e06e7867dfdbcc84b967d59bc80b35a2fcad91eb769a3e59d",
+          "filtered_sha256": "860898ff6385ea9257bd21fb3c0e29d3e3a1d66f99183f30335a43a031ab478a",
+          "counts": {
+            "ZXX": {
+              "original": 1513,
+              "excluded": 0,
+              "retained": 1513
+            },
+            "ZXY": {
+              "original": 1513,
+              "excluded": 81,
+              "retained": 1432
+            },
+            "ZYX": {
+              "original": 1502,
+              "excluded": 18,
+              "retained": 1484
+            },
+            "ZYY": {
+              "original": 1502,
+              "excluded": 0,
+              "retained": 1502
+            },
+            "TX": {
+              "original": 1332,
+              "excluded": 0,
+              "retained": 1332
+            },
+            "TY": {
+              "original": 1332,
+              "excluded": 0,
+              "retained": 1332
+            }
+          },
+          "excluded_complex": 99,
+          "retained_complex": 8595
+        }
+      },
+      "hashes": {
+        "malla_CerroMachin_Nasser_v2_operador.npz": "b02ad6a81ec166c06d0804a30f9264cf68f2799552eecc4fa162039c7a90d012",
+        "best.pt": "a3d30e59a627b6a3d241ef9a9e25b24dbfa07e9bd490ae771048a580de6a756f",
+        "operador_torch.py": "d78451c8dabd0d97d086af5835445c0f6b417414ff2d117f2406cee7109b4339",
+        "fuentes_rapidas.py": "55f8af4a413f05db581633e1bb8f6b90b3557000581501022c380eebc3b0dfb6",
+        "run_quality_inversion.py": "ea7928d4cd9af1a70084dd95cb30f5314dd954d7d9e56cfd3f257b4d58edb390",
+        "conditioned.py": "b9af8f1174b41b446abec51600e2aad17510a493a4a376135b5f9d2ca27e58c5",
+        "original_DAT": "21ea5c533910025e06e7867dfdbcc84b967d59bc80b35a2fcad91eb769a3e59d",
+        "filtered_DAT": "860898ff6385ea9257bd21fb3c0e29d3e3a1d66f99183f30335a43a031ab478a"
+      },
+      "environment": "{\n  \"python\": \"3.11.16 (main, Sep  2 2026, 23:39:52) [GCC 15.3.0]\",\n  \"platform\": \"Linux-7.0.0-44-generic-x86_64-with-glibc2.39\",\n  \"packages\": {\n    \"torch\": \"2.14.0\",\n    \"cupy-cuda13x\": \"14.2.0\",\n    \"numpy\": \"2.4.6\",\n    \"scipy\": \"1.17.1\",\n    \"discretize\": \"0.11.1\",\n    \"pymatsolver\": \"0.4.0\",\n    \"matplotlib\": \"3.11.2\",\n    \"numba\": \"0.67.0\"\n  }\n}\nGPU: NVIDIA RTX 5090, driver 580.178.04. CUDA 13.0; Linux x86_64. Puede haber variaci\u00f3n num\u00e9rica entre sistemas. GPU compartida; tiempos de pared, no benchmarks exclusivos.",
+      "recipe": "1. Acceder al paquete completo de la release privada mt-exp1-exp2-20261217.\n2. Extraer mt-experiments-reproduction.tar.gz.\n3. Desde su ra\u00edz: python project/reproducibility/verify_bundle.py\n4. Preparar el entorno indicado en project/reproducibility/README.md.\n5. Con el entorno activo: bash project/reproducibility/reproduce.sh exp2\n6. Comparar history.json, manifest.json, best_responses.npz y best_model.npz con reference_exp1/ (para Exp1).\n\nEl paquete incluye scripts, operador exacto, malla, DAT original/filtrado, ledger QC, MLP congeladas, checkpoints de Exp1 y comandos. No contiene el entorno instalado; requiere instalar dependencias y contar con CUDA. best.pt est\u00e1 evaluado; latest.pt es posterior al \u00faltimo paso. \u00c9poca 0 es el modelo inicial. No se garantiza reproducibilidad bit a bit.",
+      "metadata_path": "experiments/exp2/reproduction.json",
+      "bundle_url": "https://github.com/Anagabrielamantilla/MT_Physics_Guided_Inversion/releases/tag/mt-exp1-exp2-20261217",
+      "source_url": "https://github.com/Anagabrielamantilla/MT_Physics_Guided_Inversion/tree/fc73b15d05d304eb93895aae47cd216b99954261/reproducibility"
+    }
+  ]
+}
