@@ -93,6 +93,7 @@ function renderComparison(){
  const note=document.createElement('p');note.className='small muted';note.textContent='Exp1 tiene 20 evaluaciones; Exp2 tiene '+snapshot.history.length+'. Los datos excluidos no son validación independiente: las MLP congeladas fueron entrenadas antes del filtro. Revisar también la comparación a igual época.';panel.append(note);
 }
 function renderRecipe(item){
+ $('exp1-report').hidden=item.id!=='exp1';
  $('selected-experiment').textContent=item.name+' · resultados seleccionados';
  const container=$('reproduction-content');container.replaceChildren();
  const description=document.createElement('p');description.textContent=item.description;container.append(description);
